@@ -1,0 +1,111 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net (Default Deny Catch-all)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Helper functions
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // Entity Schemas validation
+    function isValidUser(data) {
+      return data.userId is string 
+        && data.userId == request.auth.uid
+        && data.username is string 
+        && data.username.size() > 0 
+        && data.username.size() <= 16
+        && data.skin is string 
+        && data.skin.size() > 0 
+        && data.skin.size() <= 32
+        && data.highScore is int 
+        && data.highScore >= 0 
+        && data.highScore <= 10000000
+        && data.coins is int 
+        && data.coins >= 0 
+        && data.coins <= 10000000
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidFriend(data) {
+      return data.userId is string 
+        && data.userId == request.auth.uid
+        && data.friendId is string
+        && isValidId(data.friendId)
+        && data.username is string 
+        && data.username.size() > 0 
+        && data.username.size() <= 16
+        && data.addedAt is timestamp;
+    }
+
+    // Match patterns for user profiles
+    match /users/{userId} {
+      allow get: if isSignedIn();
+      allow list: if isSignedIn();
+      
+      allow create: if isSignedIn() 
+        && userId == request.auth.uid 
+        && isValidId(userId)
+        && isValidUser(incoming())
+        && incoming().updatedAt == request.time
+        && incoming().keys().hasAll(['userId', 'username', 'skin', 'highScore', 'coins', 'updatedAt']) 
+        && incoming().keys().size() == 6;
+
+      allow update: if isSignedIn() 
+        && userId == request.auth.uid 
+        && isValidUser(incoming())
+        && incoming().userId == existing().userId
+        && incoming().updatedAt == request.time
+        && (
+          // Action 1: Update high score or coins
+          incoming().diff(existing()).affectedKeys().hasOnly(['highScore', 'coins', 'updatedAt'])
+          ||
+          // Action 2: Change skin selection
+          incoming().diff(existing()).affectedKeys().hasOnly(['skin', 'updatedAt'])
+          ||
+          // Action 3: Change username or other basic profile fields
+          incoming().diff(existing()).affectedKeys().hasOnly(['username', 'skin', 'highScore', 'coins', 'updatedAt'])
+        );
+
+      allow delete: if isSignedIn() && userId == request.auth.uid;
+
+      // Match patterns for nested friend entries
+      match /friends/{friendId} {
+        allow get, list: if isSignedIn() && userId == request.auth.uid;
+        
+        allow create: if isSignedIn() 
+          && userId == request.auth.uid 
+          && isValidId(friendId)
+          && friendId == incoming().friendId
+          && isValidFriend(incoming())
+          && incoming().addedAt == request.time
+          && incoming().keys().hasAll(['userId', 'friendId', 'username', 'addedAt'])
+          && incoming().keys().size() == 4;
+
+        allow update: if isSignedIn() 
+          && userId == request.auth.uid
+          && isValidFriend(incoming())
+          && incoming().friendId == existing().friendId
+          && incoming().diff(existing()).affectedKeys().hasOnly(['username', 'addedAt']);
+
+        allow delete: if isSignedIn() && userId == request.auth.uid;
+      }
+    }
+  }
+}

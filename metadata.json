@@ -1,0 +1,8 @@
+{
+  "name": "Multiplayer 3D Runner",
+  "description": "A real-time multiplayer 3D running game with public/private lobbies, powerups, character skins, and an AI commentator.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

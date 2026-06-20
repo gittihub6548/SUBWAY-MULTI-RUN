@@ -1,0 +1,76 @@
+{
+  "entities": {
+    "User": {
+      "title": "User Profile",
+      "description": "User profile with global statistics. Includes username, equipped skin, highScore, earned coins, and update timestamp.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "The unique Firebase authenticated user UID."
+        },
+        "username": {
+          "type": "string",
+          "description": "The username of the surfer, up to 16 characters."
+        },
+        "skin": {
+          "type": "string",
+          "description": "The current skin name selected by the surfer."
+        },
+        "highScore": {
+          "type": "integer",
+          "description": "The all-time highest score achieved in single or multiplayer runs."
+        },
+        "coins": {
+          "type": "integer",
+          "description": "The cumulative count of coins gathered in matches."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "System-level timestamp indicating when this record was updated."
+        }
+      },
+      "required": ["userId", "username", "skin", "highScore", "coins", "updatedAt"]
+    },
+    "Friend": {
+      "title": "Friend Relation",
+      "description": "Maps a relationship where userId is friends with friendId.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "The current authenticated user's ID."
+        },
+        "friendId": {
+          "type": "string",
+          "description": "The user ID of the clean friend runner."
+        },
+        "username": {
+          "type": "string",
+          "description": "The friend's visual nickname."
+        },
+        "addedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp indicating when the relationship was logged."
+        }
+      },
+      "required": ["userId", "friendId", "username", "addedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": {
+        "$ref": "#/entities/User"
+      },
+      "description": "Active user documents for score and tracking metrics."
+    },
+    "/users/{userId}/friends/{friendId}": {
+      "schema": {
+        "$ref": "#/entities/Friend"
+      },
+      "description": "Subcollection mapping each user's confirmed lists of buddies."
+    }
+  }
+}
